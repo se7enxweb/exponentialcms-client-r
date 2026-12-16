@@ -17,9 +17,9 @@ json_response <- function(body, status = 200L, headers = list()) {
 with_answers <- function(answer, code) {
   seen <- new.env()
   seen$requests <- list()
-  httr2::with_mocked_responses(function(request) {
-    seen$requests[[length(seen$requests) + 1L]] <- request
-    answer(request)
+  httr2::with_mocked_responses(function(req) {
+    seen$requests[[length(seen$requests) + 1L]] <- req
+    answer(req)
   }, code)
   seen$requests
 }
