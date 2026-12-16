@@ -36,6 +36,9 @@ the attribute identifier). A class row has \code{identifier}, \code{name}, \code
 \code{schema}, \code{graphqlType}, \code{itemsHref} and the list-column \code{fields}.
 }
 \examples{
-page <- structure(list(items = list(), total = 0L, limit = 10L, offset = 0L), class = c("exponentialcms_page", "list"))
+page <- structure(
+  list(items = list(), total = 0L, limit = 10L, offset = 0L),
+  class = c("exponentialcms_page", "list")
+)
 exp_items_df(page)
 }

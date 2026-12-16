@@ -37,7 +37,10 @@ exp_want_tibble <- function() {
 #' @param row.names,optional,... Not used (the arguments of [as.data.frame()]).
 #' @return A data frame (or tibble), with zero rows for an empty page.
 #' @examples
-#' page <- structure(list(items = list(), total = 0L, limit = 10L, offset = 0L), class = c("exponentialcms_page", "list"))
+#' page <- structure(
+#'   list(items = list(), total = 0L, limit = 10L, offset = 0L),
+#'   class = c("exponentialcms_page", "list")
+#' )
 #' exp_items_df(page)
 #' @export
 exp_items_df <- function(x, tibble = exp_want_tibble()) {
