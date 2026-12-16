@@ -1,0 +1,70 @@
+name: Release
+
+# A tag v<version> on main whose version is the Version of DESCRIPTION becomes a GitHub release with the source
+# package exponentialcms_<version>.tar.gz (R CMD build, checked with R CMD check --as-cran) and SHA256SUMS. CRAN
+# takes that tarball by hand (OWNER-CHECKLIST.md). A published version is never changed or replaced; the next fix is
+# the next version (0.0.9, 0.0.10).
+
+on:
+  push:
+    tags: ['v*']
+  # A tag whose push started no run: run it by hand
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'The existing tag v<version> to release'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.inputs.tag || github.ref }}
+      - name: The tag is on main and is the version of DESCRIPTION
+        run: |
+          tag="${{ github.event.inputs.tag || github.ref_name }}"
+          version=$(sed -n 's/^Version: *//p' DESCRIPTION)
+          if [ "$tag" != "v$version" ]; then echo "::error::the tag $tag is not v$version (DESCRIPTION)"; exit 1; fi
+          grep -q "^## $version\$" CHANGELOG.md || { echo "::error::CHANGELOG.md has no section $version"; exit 1; }
+          grep -q "^# exponentialcms $version\$" NEWS.md || { echo "::error::NEWS.md has no section $version"; exit 1; }
+          git fetch --quiet origin main
+          git merge-base --is-ancestor "$(git rev-parse HEAD)" origin/main || { echo "::error::the tag is not on main"; exit 1; }
+          { echo "TAG=$tag"; echo "VERSION=$version"; } >> "$GITHUB_ENV"
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::rcmdcheck
+          needs: check
+      - name: The source package, checked as CRAN checks it
+        run: |
+          mkdir -p dist
+          R CMD build .
+          mv "exponentialcms_$VERSION.tar.gz" dist/
+          _R_CHECK_FORCE_SUGGESTS_=true R CMD check --as-cran --no-manual "dist/exponentialcms_$VERSION.tar.gz"
+          tail -3 exponentialcms.Rcheck/00check.log
+          if grep -E '^Status: .*(ERROR|WARNING)' exponentialcms.Rcheck/00check.log; then echo "::error::R CMD check is not clean"; exit 1; fi
+          (cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS)
+      - name: GitHub release with the source package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then echo "the release $TAG exists; it is never changed"; exit 0; fi
+          notes=$(awk "/^## $VERSION\$/{f=1;next} /^## /{f=0} f" CHANGELOG.md)
+          gh release create "$TAG" --title "$TAG" --notes "$notes" dist/*

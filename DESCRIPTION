@@ -1,0 +1,30 @@
+Package: exponentialcms
+Title: Client for the 'Exponential' Content REST API
+Version: 0.0.1
+Authors@R: c(
+    person("7x", role = c("aut", "cre", "cph"), email = "info@se7enx.com"),
+    person("Exponential Foundation", role = "cph")
+  )
+Description: Reads content, locations, content classes and search results of
+    an 'Exponential' content management installation through its headless
+    content REST API (<https://github.com/se7enxweb/exponential>). The client
+    is generated from the kernel's 'OpenAPI' 3.1 contract: every operation is
+    a function whose arguments are checked against the contract, errors are
+    classed conditions with the problem details of RFC 9457, and lists of
+    content convert to data frames.
+License: MIT + file LICENSE | LGPL (>= 2.1) | GPL (>= 2)
+URL: https://github.com/se7enxweb/exponentialcms-client-r
+BugReports: https://github.com/se7enxweb/exponentialcms-client-r/issues
+Depends: R (>= 4.1.0)
+Imports:
+    httr2 (>= 1.1.0),
+    jsonlite,
+    utils
+Suggests:
+    httptest2,
+    testthat (>= 3.0.0),
+    tibble
+Config/testthat/edition: 3
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.3

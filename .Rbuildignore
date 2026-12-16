@@ -1,0 +1,14 @@
+^\.github$
+^scripts$
+^schema$
+^LICENSES$
+^LICENSE-.*$
+^LICENSING\.md$
+^REUSE\.toml$
+^README\.md$
+^CHANGELOG\.md$
+^OWNER-CHECKLIST\.md$
+^cran-comments\.md$
+^dist$
+^.*\.Rproj$
+^\.Rproj\.user$

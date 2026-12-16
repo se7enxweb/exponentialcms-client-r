@@ -1,0 +1,107 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # The contract in schema/ is valid OpenAPI 3.1 and R/generated.R is what it generates.
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install openapi-spec-validator==0.7.2
+      - run: python3 scripts/validate.py
+      - run: scripts/generate.sh
+      - name: The generated client is current
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then git status --short | head -40; git diff | head -200; echo "::error::run scripts/generate.sh and commit the result"; exit 1; fi
+      - name: R/generated.R carries the schema hash of schema/SOURCE.json
+        run: |
+          hash=$(python3 -c 'import json; print(json.load(open("schema/SOURCE.json"))["schemaHash"])')
+          grep -qx ".exp_schema_hash <- \"$hash\"" R/generated.R
+
+  # man/ and NAMESPACE are what roxygen2 makes of the comments in R/ (the output is kept as an artifact).
+  document:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::roxygen2
+          needs: roxygen2
+      - run: Rscript -e 'roxygen2::roxygenise()'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: roxygen
+          path: |
+            man/
+            NAMESPACE
+            DESCRIPTION
+      - name: The committed documentation is current
+        run: |
+          git add -A -N .
+          if [ -n "$(git status --porcelain)" ]; then git status --short; git diff | head -300; echo "::error::run roxygen2::roxygenise() and commit man/ and NAMESPACE"; exit 1; fi
+
+  # R CMD check --as-cran with testthat (httptest2 and httr2's mocked responses) on the R versions CRAN checks.
+  check:
+    name: R CMD check (${{ matrix.os }}, R ${{ matrix.r }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, r: release }
+          - { os: ubuntu-latest, r: devel }
+          - { os: ubuntu-latest, r: oldrel-1 }
+          - { os: macos-latest, r: release }
+          - { os: windows-latest, r: release }
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      _R_CHECK_FORCE_SUGGESTS_: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: ${{ matrix.r }}
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::rcmdcheck
+          needs: check
+      - uses: r-lib/actions/check-r-package@v2
+        with:
+          args: 'c("--no-manual", "--as-cran")'
+          error-on: '"warning"'
+          upload-snapshots: true
+
+  # Without tibble the data frame helpers answer plain data frames, and the tests pass.
+  without-tibble:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          dependencies: '"hard"'
+          extra-packages: any::testthat, any::httptest2
+      - name: Tests without tibble
+        run: |
+          R CMD INSTALL .
+          Rscript -e 'stopifnot(!requireNamespace("tibble", quietly = TRUE)); testthat::test_local(stop_on_failure = TRUE)'
