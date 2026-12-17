@@ -6,14 +6,15 @@
 #'
 #' `exp_get_content()` reads a content by its id (`GET /content/{contentId}`), `exp_get_content_by_remote_id()` by
 #' its remote id (`GET /content/remote/{remoteId}`), `exp_get_location()` the content of a location
-#' (`GET /locations/{locationId}`) and `exp_resolve_path()` the content at a URL path of the site, e.g.
-#' `"/About-us"` (`GET /resolve`).
+#' (`GET /locations/{locationId}`) and `exp_resolve_path()` the content at a URL alias of the site, e.g.
+#' `"/About-us"` (`GET /resolve`). `exp_resolve_path()` sends the alias as `urlAlias` and as `path`: a current kernel
+#' takes `urlAlias` when both are there, and an older one, which asks for `path`, still answers.
 #'
 #' @param client An [exp_client()].
 #' @param content_id The content object id.
 #' @param remote_id The remote id of a content.
 #' @param location_id The location (node) id.
-#' @param path A URL path of the site.
+#' @param url_alias A URL alias of the site (`"/"` is the root of the siteaccess).
 #' @param ... Optional parameters: `lang` (the translation to read, e.g. `"eng-GB"`; default the client's
 #'   `language`), `image_aliases` (the image aliases each image field lists; default the client's), `if_none_match`
 #'   (the `etag` of an earlier [exp_meta()]: when the content is unchanged the call signals
@@ -54,8 +55,8 @@ exp_get_location <- function(client, location_id, ...) {
 
 #' @rdname exp_get_content
 #' @export
-exp_resolve_path <- function(client, path, ...) {
-  exp_call(client, "resolve_path", path = path, ...)
+exp_resolve_path <- function(client, url_alias, ...) {
+  exp_call(client, "resolve_path", url_alias = url_alias, path = url_alias, ...)
 }
 
 #' List and search content
@@ -151,8 +152,10 @@ exp_get_openapi_document <- function(client, ...) {
   exp_call(client, "get_open_api_document", ...)
 }
 
-# The exported function of each operation, by the operation's function name.
+# The exported function of each operation, by the operation's function name: these, written by hand, and those of
+# R/generated-operations.R.
 exp_operation_functions <- c(
+  exp_generated_operation_functions,
   get_content = "exp_get_content",
   get_content_by_remote_id = "exp_get_content_by_remote_id",
   get_location = "exp_get_location",

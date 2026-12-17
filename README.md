@@ -19,7 +19,7 @@ From the GitHub release (the source package `exponentialcms_<version>.tar.gz`):
 
 ```r
 install.packages(c("httr2", "jsonlite"))
-install.packages("https://github.com/se7enxweb/exponentialcms-client-r/releases/download/v0.0.1/exponentialcms_0.0.1.tar.gz",
+install.packages("https://github.com/se7enxweb/exponentialcms-client-r/releases/download/v0.0.2/exponentialcms_0.0.2.tar.gz",
                  repos = NULL, type = "source")
 ```
 
@@ -52,13 +52,21 @@ exp_field(content, "intro")$text
 
 found <- exp_search_df(client, "team", class = c("article", "blog_post"))
 classes <- as.data.frame(exp_list_classes(client))
+
+moved <- exp_editorial_location_move(client, 59, list(newParentNodeId = 2))
+moved$status
 ```
 
-- Every operation of the contract is a function: `exp_get_content()`, `exp_get_content_by_remote_id()`,
-  `exp_get_location()`, `exp_resolve_path()`, `exp_list_children()`, `exp_search()`, `exp_list_classes()`,
-  `exp_get_class()`, `exp_get_version()`, `exp_get_openapi_document()`. The required parameters are arguments; the
-  optional ones go by their snake_case name (`limit`, `offset`, `cursor`, `sort`, `order`, `class`, `depth`, `lang`,
-  `image_aliases`, `if_none_match` ...). `exp_call(client, "listChildren", location_id = 2, limit = 10)` runs any
+- Every operation of the contract is a function, GET, POST, PUT, PATCH and DELETE alike: `exp_get_content()`,
+  `exp_get_content_by_remote_id()`, `exp_get_location()`, `exp_resolve_path()`, `exp_list_children()`,
+  `exp_search()`, `exp_list_classes()`, `exp_get_class()`, `exp_get_version()`, `exp_get_openapi_document()`, and
+  the editorial, media and access operations (`exp_editorial_drafts_create()`, `exp_editorial_drafts_publish()`,
+  `exp_editorial_location_move()`, `exp_media_upload_sign()`, `exp_access_check()` ...). The required parameters are
+  arguments, then the request body when the operation requires one; the optional ones go by their snake_case name
+  (`limit`, `offset`, `cursor`, `sort`, `order`, `class`, `depth`, `lang`, `image_aliases`, `if_none_match` ..., and
+  `body` for an optional request body). A body is a named list with the names of the API, written as JSON by the
+  types of the contract; a list parameter is a vector, sent comma separated. `exp_resolve_path()` sends the URL alias
+  as `urlAlias` and as `path`, so that kernels from before `urlAlias` answer too. `exp_call(client, "listChildren", location_id = 2, limit = 10)` runs any
   operation by its name. Arguments are checked against the contract (types, enums, ranges) before anything is sent.
 - A call answers the decoded JSON as a list (`NULL` for JSON null). A page (`exp_list_children()`, `exp_search()`)
   has the class `exponentialcms_page`; `as.data.frame()` and `exp_items_df()` make a data frame of it, and
@@ -206,7 +214,7 @@ The same contract, generated for other platforms. The contract itself is describ
 
 ## Versions
 
-The first version is 0.0.1 (`Version` in DESCRIPTION). A version is a tag `v<version>` on `main`; a published
+The first version was 0.0.1; the current one is `Version` in DESCRIPTION. A version is a tag `v<version>` on `main`; a published
 version is never changed or replaced. `NEWS.md` (for R) and `CHANGELOG.md` say the same.
 
 ## Licensing

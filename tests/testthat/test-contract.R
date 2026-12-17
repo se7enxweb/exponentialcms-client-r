@@ -1,11 +1,14 @@
 test_that("the generated contract has its schema hash, its schemas and its operations", {
   expect_match(exp_schema_hash(), "^[0-9a-f]{12}$")
   expect_true(all(c("Content", "ContentPage", "Problem", "Version") %in% names(exp_schemas())))
-  expect_setequal(
-    names(exp_operations()),
+  expect_true(all(
     c("list_classes", "get_class", "get_content_by_remote_id", "get_content", "get_location", "list_children",
-      "get_open_api_document", "resolve_path", "search", "get_version")
-  )
+      "get_open_api_document", "resolve_path", "search", "get_version", "editorial_drafts_create",
+      "editorial_location_move", "media_upload_sign", "access_check") %in% names(exp_operations())
+  ))
+  methods <- vapply(exp_operations(), `[[`, "", "http_method")
+  expect_true(all(c("GET", "POST", "DELETE") %in% methods))
+  expect_true(isTRUE(exp_operations()$editorial_location_move$body$required))
 })
 
 test_that("every operation of the contract has its exported function", {

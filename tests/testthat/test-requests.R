@@ -30,9 +30,64 @@ test_that("a parameter of the call wins over the client's default, and path para
   })
   expect_equal(requests[[1]]$url, paste0(base, "/content/remote/a%20b%2Fc?lang=eng-GB"))
   expect_equal(httr2::req_get_headers(requests[[1]])$`If-None-Match`, "\"v1\"")
+  expect_equal(query_of(requests[[2]])$urlAlias, "/About-us")
   expect_equal(query_of(requests[[2]])$path, "/About-us")
   expect_equal(query_of(requests[[3]])$q, "team")
   expect_equal(query_of(requests[[3]])$parentLocationId, "2")
+})
+
+test_that("list parameters are sent comma separated, each value checked", {
+  client <- exp_client(base)
+  requests <- with_answers(function(request) json_response("{}"), {
+    exp_access_check(client, c("content/read", "content/edit"))
+    exp_access_capabilities(client, c(2, 59))
+    expect_error(exp_access_capabilities(client, c(2, 1.5)), "node_ids must be an integer",
+                 class = "exponentialcms_invalid_argument")
+  })
+  expect_length(requests, 2L)
+  expect_equal(requests[[1]]$url, paste0(base, "/access/check?functions=content%2Fread,content%2Fedit"))
+  expect_equal(requests[[2]]$url, paste0(base, "/access/capabilities?nodeIds=2,59"))
+})
+
+test_that("a POST sends its body as JSON, written by the types of the contract", {
+  client <- exp_client(base)
+  requests <- with_answers(function(request) {
+    json_response('{"status":"DONE","contentId":57,"nodeId":59,"version":null}')
+  }, {
+    result <- exp_editorial_location_move(client, 59, list(newParentNodeId = 2))
+    expect_error(exp_editorial_location_move(client, 59), "argument \"body\" is missing")
+    expect_error(exp_editorial_location_move(client, 59, list(newParentNodeId = "two")),
+                 "newParentNodeId must be an integer", class = "exponentialcms_invalid_argument")
+    expect_error(exp_editorial_location_move(client, 59, list(colour = "red")), "colour is not a member",
+                 class = "exponentialcms_invalid_argument")
+  })
+  expect_length(requests, 1L)
+  request <- requests[[1]]
+  expect_equal(request$method, "POST")
+  expect_equal(request$url, paste0(base, "/editorial/locations/59/move"))
+  expect_equal(request$body$type, "raw")
+  expect_equal(request$body$content_type, "application/json")
+  expect_equal(rawToChar(request$body$data), '{"newParentNodeId":2}')
+  expect_equal(result$status, "DONE")
+  expect_null(result$version)
+  expect_true(exp_check("EditorialContentResult", unclass(result)))
+})
+
+test_that("an optional body goes in body =, and a problem answer to it is an api error", {
+  client <- exp_client(base)
+  requests <- with_answers(function(request) {
+    json_response('{"type":"about:blank","title":"Forbidden","status":403,"code":"forbidden"}', status = 403L)
+  }, {
+    error <- tryCatch(exp_editorial_location_remove(client, 59, body = list(moveToTrash = FALSE)),
+                      exponentialcms_error = function(e) e)
+    expect_error(exp_get_version(client, body = list()), "no parameter body",
+                 class = "exponentialcms_invalid_argument")
+  })
+  expect_equal(requests[[1]]$method, "DELETE")
+  expect_equal(rawToChar(requests[[1]]$body$data), '{"moveToTrash":false}')
+  expect_s3_class(error, "exponentialcms_api_error")
+  expect_equal(error$status, 403L)
+  expect_equal(error$code, "forbidden")
 })
 
 test_that("exp_call takes the operationId and the names of the contract", {
