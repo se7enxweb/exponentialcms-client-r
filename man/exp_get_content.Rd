@@ -13,7 +13,7 @@ exp_get_content_by_remote_id(client, remote_id, ...)
 
 exp_get_location(client, location_id, ...)
 
-exp_resolve_path(client, path, ...)
+exp_resolve_path(client, url_alias, ...)
 }
 \arguments{
 \item{client}{An \code{\link[=exp_client]{exp_client()}}.}
@@ -29,7 +29,7 @@ exp_resolve_path(client, path, ...)
 
 \item{location_id}{The location (node) id.}
 
-\item{path}{A URL path of the site.}
+\item{url_alias}{A URL alias of the site (\code{"/"} is the root of the siteaccess).}
 }
 \value{
 The content: a list of class \code{exponentialcms_content} with \code{id}, \code{remoteId}, \code{classIdentifier}, \code{name},
@@ -39,8 +39,9 @@ The content: a list of class \code{exponentialcms_content} with \code{id}, \code
 \description{
 \code{exp_get_content()} reads a content by its id (\code{GET /content/{contentId}}), \code{exp_get_content_by_remote_id()} by
 its remote id (\code{GET /content/remote/{remoteId}}), \code{exp_get_location()} the content of a location
-(\code{GET /locations/{locationId}}) and \code{exp_resolve_path()} the content at a URL path of the site, e.g.
-\code{"/About-us"} (\code{GET /resolve}).
+(\code{GET /locations/{locationId}}) and \code{exp_resolve_path()} the content at a URL alias of the site, e.g.
+\code{"/About-us"} (\code{GET /resolve}). \code{exp_resolve_path()} sends the alias as \code{urlAlias} and as \code{path}: a current kernel
+takes \code{urlAlias} when both are there, and an older one, which asks for \code{path}, still answers.
 }
 \examples{
 \dontrun{

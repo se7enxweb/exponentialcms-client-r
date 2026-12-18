@@ -271,7 +271,7 @@ exp_body_problem <- function(message) {
   stop(structure(class = c("exponentialcms_body", "error", "condition"), list(message = message, call = NULL)))
 }
 
-exp_scalar <- function(value, path, ok, what) {
+exp_body_scalar <- function(value, path, ok, what) {
   if (length(value) != 1L || is.list(value) || is.na(value) || !ok) exp_body_problem(paste0(path, " must be ", what))
   value
 }
@@ -286,10 +286,10 @@ exp_body_value <- function(type, value, path) {
   }
   if (is.null(value)) exp_body_problem(paste0(path, " must not be NULL"))
   switch(kind,
-    integer = exp_scalar(value, path, exp_is_integer(value), "an integer"),
-    number = exp_scalar(value, path, is.numeric(value), "a number"),
-    boolean = exp_scalar(value, path, is.logical(value), "TRUE or FALSE"),
-    string = , datetime = , enum = exp_scalar(value, path, is.character(value), "a string"),
+    integer = exp_body_scalar(value, path, exp_is_integer(value), "an integer"),
+    number = exp_body_scalar(value, path, is.numeric(value), "a number"),
+    boolean = exp_body_scalar(value, path, is.logical(value), "TRUE or FALSE"),
+    string = , datetime = , enum = exp_body_scalar(value, path, is.character(value), "a string"),
     map = , any = value,
     list = {
       items <- as.list(value)
@@ -303,7 +303,7 @@ exp_body_value <- function(type, value, path) {
     ref = {
       schema <- .exp_schemas[[type$name]]
       if (schema$kind == "alias") return(exp_body_value(schema$type, value, path))
-      if (schema$kind == "enum") return(exp_scalar(value, path, is.character(value), "a string"))
+      if (schema$kind == "enum") return(exp_body_scalar(value, path, is.character(value), "a string"))
       if (!is.list(value) || (length(value) > 0L && (is.null(names(value)) || any(names(value) == "")))) {
         exp_body_problem(paste0(path, " must be a named list (", type$name, ")"))
       }
