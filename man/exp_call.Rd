@@ -13,7 +13,9 @@ exp_call(client, operation, ...)
 
 \item{...}{The parameters, by their snake_case name (\code{location_id}, \code{limit}, \code{image_aliases}, \code{if_none_match}
 ...) or by their name in the contract (\code{locationId}). A character vector for \code{image_aliases} or \code{class} is sent
-comma separated.}
+comma separated, and so is a vector for a list parameter of the contract (\code{functions}, \code{node_ids} ...). \code{body}
+is the request body of an operation that has one (POST, PUT, PATCH, DELETE): a named list with the names of the
+API, written as JSON by the types of the contract.}
 }
 \value{
 The decoded JSON as a list (JSON \code{null} is \code{NULL}), with the answer's \code{\link[=exp_meta]{exp_meta()}} as an attribute. A

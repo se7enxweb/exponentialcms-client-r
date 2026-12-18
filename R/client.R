@@ -110,7 +110,9 @@ exp_find_operation <- function(operation) {
 #' @param operation The function name or the operationId of an operation (see [exp_operations()]).
 #' @param ... The parameters, by their snake_case name (`location_id`, `limit`, `image_aliases`, `if_none_match`
 #'   ...) or by their name in the contract (`locationId`). A character vector for `image_aliases` or `class` is sent
-#'   comma separated.
+#'   comma separated, and so is a vector for a list parameter of the contract (`functions`, `node_ids` ...). `body`
+#'   is the request body of an operation that has one (POST, PUT, PATCH, DELETE): a named list with the names of the
+#'   API, written as JSON by the types of the contract.
 #' @return The decoded JSON as a list (JSON `null` is `NULL`), with the answer's [exp_meta()] as an attribute. A
 #'   [ContentPage][exp_items_df()] has the class `exponentialcms_page`, a class list `exponentialcms_class_list`, a
 #'   content `exponentialcms_content`.
@@ -150,6 +152,14 @@ exp_is_integer <- function(value) {
 exp_param_text <- function(op, param, value) {
   kind <- param$type$kind
   name <- param$name
+  if (kind == "list") {
+    # style form, explode false: the values percent-encoded, comma separated (the answer is encoded already)
+    if (length(value) < 1L || anyNA(value)) exp_invalid(op, paste0(name, " must be a vector of values"))
+    item <- param
+    item$type <- param$type$of
+    texts <- vapply(as.list(value), function(entry) exp_encode(exp_param_text(op, item, entry)), character(1))
+    return(paste(texts, collapse = ","))
+  }
   if (kind == "integer") {
     if (!exp_is_integer(value)) exp_invalid(op, paste0(name, " must be an integer"))
     if (!is.null(param$minimum) && value < param$minimum) {
@@ -192,7 +202,7 @@ exp_build_request <- function(client, op, args) {
   if (length(args) > 0L && (is.null(names(args)) || any(names(args) == ""))) {
     exp_invalid(op, "every parameter is given by name")
   }
-  known <- character()
+  known <- if (is.null(op$body)) character() else "body"
   values <- list()
   for (param in op$params) {
     known <- c(known, param$name, param$wire)
@@ -223,7 +233,8 @@ exp_build_request <- function(client, op, args) {
     value <- values[[param$name]]
     if (is.null(value)) next
     if (param$location == "query") {
-      query <- c(query, paste0(exp_encode(param$wire), "=", exp_encode(value)))
+      text <- if (param$type$kind == "list") value else exp_encode(value)
+      query <- c(query, paste0(exp_encode(param$wire), "=", text))
     } else if (param$location == "header") {
       headers[[param$wire]] <- value
     }
@@ -233,7 +244,89 @@ exp_build_request <- function(client, op, args) {
   request <- httr2::req_user_agent(request, client$user_agent)
   request <- do.call(httr2::req_headers, c(list(request), headers))
   request <- httr2::req_timeout(request, client$timeout)
+  if (!is.null(op$http_method) && op$http_method != "GET") {
+    request <- httr2::req_method(request, op$http_method)
+  }
+  if (!is.null(op$body)) {
+    if (is.null(args$body)) {
+      if (isTRUE(op$body$required)) exp_invalid(op, "body is required")
+    } else {
+      request <- httr2::req_body_raw(request, exp_body_json(op, args$body), type = "application/json")
+    }
+  }
   httr2::req_error(request, is_error = function(response) FALSE)
+}
+
+# The JSON text of a request body, written by the type the contract gives it: a named list by the names of the API.
+exp_body_json <- function(op, body) {
+  if (!is.list(body)) exp_invalid(op, "body must be a named list")
+  value <- tryCatch(
+    exp_body_value(op$body$type, body, "body"),
+    exponentialcms_body = function(e) exp_invalid(op, conditionMessage(e))
+  )
+  as.character(jsonlite::toJSON(value, auto_unbox = TRUE, null = "null", na = "null", digits = NA))
+}
+
+exp_body_problem <- function(message) {
+  stop(structure(class = c("exponentialcms_body", "error", "condition"), list(message = message, call = NULL)))
+}
+
+exp_body_scalar <- function(value, path, ok, what) {
+  if (length(value) != 1L || is.list(value) || is.na(value) || !ok) exp_body_problem(paste0(path, " must be ", what))
+  value
+}
+
+# A value of a request body as jsonlite writes it with auto_unbox: a list of the contract is an unnamed list (an
+# array, even of one value), an object a named list, a scalar a vector of length one; NULL is null.
+exp_body_value <- function(type, value, path) {
+  kind <- type$kind
+  if (kind == "null") {
+    if (is.null(value)) return(NULL)
+    return(exp_body_value(type$of, value, path))
+  }
+  if (is.null(value)) exp_body_problem(paste0(path, " must not be NULL"))
+  switch(kind,
+    integer = exp_body_scalar(value, path, exp_is_integer(value), "an integer"),
+    number = exp_body_scalar(value, path, is.numeric(value), "a number"),
+    boolean = exp_body_scalar(value, path, is.logical(value), "TRUE or FALSE"),
+    string = , datetime = , enum = exp_body_scalar(value, path, is.character(value), "a string"),
+    map = , any = value,
+    list = {
+      items <- as.list(value)
+      out <- vector("list", length(items))
+      for (index in seq_along(items)) {
+        item <- exp_body_value(type$of, items[[index]], paste0(path, "[", index, "]"))
+        if (!is.null(item)) out[[index]] <- item
+      }
+      unname(out)
+    },
+    ref = {
+      schema <- .exp_schemas[[type$name]]
+      if (schema$kind == "alias") return(exp_body_value(schema$type, value, path))
+      if (schema$kind == "enum") return(exp_body_scalar(value, path, is.character(value), "a string"))
+      if (!is.list(value) || (length(value) > 0L && (is.null(names(value)) || any(names(value) == "")))) {
+        exp_body_problem(paste0(path, " must be a named list (", type$name, ")"))
+      }
+      members <- vapply(schema$fields, `[[`, "", "name")
+      unknown <- setdiff(names(value), members)
+      if (length(unknown) > 0L) {
+        exp_body_problem(paste0(path, ": ", paste(unknown, collapse = ", "), " is not a member of ", type$name))
+      }
+      out <- structure(list(), names = character())
+      for (field in schema$fields) {
+        if (!(field$name %in% names(value))) {
+          if (isTRUE(field$required) && field$type$kind != "null") {
+            exp_body_problem(paste0(path, "$", field$name, " is required (", type$name, ")"))
+          }
+          next
+        }
+        member <- exp_body_value(field$type, value[[field$name]], paste0(path, "$", field$name))
+        out[field$name] <- list(member)
+      }
+      out
+    },
+    exp_body_problem(paste0(path, " has a type the client does not know"))
+  )
 }
 
 exp_read_response <- function(op, response) {
@@ -280,6 +373,7 @@ exp_result_schema <- function(type) {
 exp_classify <- function(op, value, meta) {
   class_name <- switch(exp_result_schema(op$result) %||% "",
     ContentPage = "exponentialcms_page",
+    Content = "exponentialcms_content",
     ContentBase = "exponentialcms_content",
     ContentClassList = "exponentialcms_class_list",
     ContentClass = "exponentialcms_class",

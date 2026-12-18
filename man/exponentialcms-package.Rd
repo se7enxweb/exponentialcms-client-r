@@ -6,7 +6,7 @@
 \alias{exponentialcms-package}
 \title{exponentialcms: Client for the 'Exponential' Content REST API}
 \description{
-Reads content, locations, content classes and search results of an 'Exponential' content management installation through its headless content REST API (\url{https://github.com/se7enxweb/exponential}). The client is generated from the kernel's 'OpenAPI' 3.1 contract: every operation is a function whose arguments are checked against the contract, errors are classed conditions with the problem details of RFC 9457, and lists of content convert to data frames.
+Reads content, locations, content classes and search results of an 'Exponential' content management installation through its headless content REST API (\url{https://github.com/se7enxweb/exponential}), and drafts, publishes, moves and translates content, uploads media and checks access through its editorial, media and access operations. The client is generated from the kernel's 'OpenAPI' 3.1 contract: every operation is a function whose arguments are checked against the contract, errors are classed conditions with the problem details of RFC 9457, and lists of content convert to data frames.
 }
 \seealso{
 Useful links:

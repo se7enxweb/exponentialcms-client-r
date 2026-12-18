@@ -1,13 +1,15 @@
 Package: exponentialcms
 Title: Client for the 'Exponential' Content REST API
-Version: 0.0.1
+Version: 0.0.2
 Authors@R: c(
     person("7x", role = c("aut", "cre", "cph"), email = "info@se7enx.com"),
     person("Exponential Foundation", role = "cph")
   )
 Description: Reads content, locations, content classes and search results of
     an 'Exponential' content management installation through its headless
-    content REST API (<https://github.com/se7enxweb/exponential>). The client
+    content REST API (<https://github.com/se7enxweb/exponential>), and drafts,
+    publishes, moves and translates content, uploads media and checks access
+    through its editorial, media and access operations. The client
     is generated from the kernel's 'OpenAPI' 3.1 contract: every operation is
     a function whose arguments are checked against the contract, errors are
     classed conditions with the problem details of RFC 9457, and lists of

@@ -90,7 +90,8 @@ jobs:
 
   # Without tibble the data frame helpers answer plain data frames, and the tests pass.
   without-tibble:
-    runs-on: ubuntu-latest
+    # ubuntu-24.04: the R of the ubuntu-26.04 image has tibble in its site library, so the job cannot run without it
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: r-lib/actions/setup-r@v2
