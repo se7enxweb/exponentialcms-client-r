@@ -11,8 +11,8 @@ exp_editorial_drafts_create(client, object_id, ...)
 
 \item{object_id}{The \code{objectId} parameter. (\code{objectId}, path)}
 
-\item{...}{Optional parameters, by their snake_case name: \code{body} (the request body: a named list with the
-names of the API, sent as JSON).}
+\item{...}{Optional parameters, by their snake_case name: \code{if_match}, \code{body} (the request body: a named list
+with the names of the API, sent as JSON).}
 }
 \value{
 The decoded JSON as a list (JSON \code{null} is \code{NULL}), with the answer's \code{\link[=exp_meta]{exp_meta()}} as an attribute. An
