@@ -13,14 +13,17 @@ exp_editorial_drafts_publish(client, object_id, version, ...)
 
 \item{version}{The \code{version} parameter. (\code{version}, path)}
 
-\item{...}{Optional parameters (none in this version of the contract).}
+\item{...}{Optional parameters, by their snake_case name: \code{if_match}, \code{body} (the request body: a named list
+with the names of the API, sent as JSON).}
 }
 \value{
 The decoded JSON as a list (JSON \code{null} is \code{NULL}), with the answer's \code{\link[=exp_meta]{exp_meta()}} as an attribute. An
 answer that is not a success signals an \link{exponentialcms_error}.
 }
 \description{
-\code{POST /editorial/objects/{objectId}/versions/{version}/publish} (\code{editorialDraftsPublish}). Optional: part of
-the feature set editorial; a site that has not switched it on (rest.ini [ApiOperationSettings]
-EnabledSetList[]) answers 404.
+\code{POST /editorial/objects/{objectId}/versions/{version}/publish} (\code{editorialDraftsPublish}). Optimistic
+concurrency: with expectedVersion, 409 conflict when another version than that one is published now; with
+If-Match (the ETag of the draft), 412 conflict when the draft changed since it was read. Nothing is published
+then. Optional: part of the feature set editorial; a site that has not switched it on (rest.ini
+[ApiOperationSettings] EnabledSetList[]) answers 404.
 }
